@@ -1,0 +1,84 @@
+{
+  "Comment": "A description of my state machine",
+  "StartAt": "StartCrawler",
+  "States": {
+    "StartCrawler": {
+      "Type": "Task",
+      "Parameters": {
+        "Name": "flights-data-crawler"
+      },
+      "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+      "Next": "GetCrawler"
+    },
+    "GetCrawler": {
+      "Type": "Task",
+      "Parameters": {
+        "Name": "flights-data-crawler"
+      },
+      "Resource": "arn:aws:states:::aws-sdk:glue:getCrawler",
+      "Next": "Is_Running"
+    },
+    "Is_Running": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Next": "Wait",
+          "Variable": "$.Crawler.State",
+          "StringMatches": "RUNNING"
+        }
+      ],
+      "Default": "Glue StartJobRun"
+    },
+    "Wait": {
+      "Type": "Wait",
+      "Seconds": 5,
+      "Next": "GetCrawler"
+    },
+    "Glue StartJobRun": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "flight_data_ingestion"
+      },
+      "Next": "Glue_Job_Status",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed"
+          ],
+          "Next": "Failed_Notification"
+        }
+      ]
+    },
+    "Glue_Job_Status": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Next": "Success_Notification",
+          "Variable": "$.JobRunState",
+          "StringMatches": "SUCCEEDED"
+        }
+      ],
+      "Default": "Failed_Notification"
+    },
+    "Failed_Notification": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "Message.$": "$",
+        "TopicArn": "arn:aws:sns:us-east-1:487724063895:sns_topic_notification"
+      },
+      "End": true
+    },
+    "Success_Notification": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:us-east-1:487724063895:sns_topic_notification",
+        "Message": "Glue Job Execution was Successfull !!!!!"
+      },
+      "End": true
+    }
+  },
+  "QueryLanguage": "JSONPath"
+}

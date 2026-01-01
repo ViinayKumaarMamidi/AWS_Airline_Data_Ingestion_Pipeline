@@ -1,0 +1,17 @@
+{
+  "source": ["aws.s3"],
+  "detail-type": ["Object Created"],
+  "detail": {
+    "bucket": {
+      "name": ["airline-data-landing-zone-de1"]
+    },
+    "object": {
+      "key": [{
+        "suffix": ".csv"
+      }]
+    }   
+  }
+}
+
+
+
